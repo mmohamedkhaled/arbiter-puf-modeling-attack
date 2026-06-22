@@ -4,7 +4,7 @@
 > attack on a 64-stage Arbiter PUF, quantifying how four lightweight obfuscations
 > hold up under 30 independent trials.
 
-[![CI](https://img.shields.io/github/actions/workflow/status/mmohamedkhaled/arbiter-puf-ml-attack/ci.yml?branch=main&label=tests)](.github/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/mmohamedkhaled/arbiter-puf-modeling-attack/ci.yml?branch=main&label=tests)](.github/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
