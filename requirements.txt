@@ -1,0 +1,7 @@
+# Runtime dependencies. Versions are pinned to those the results were generated
+# with (Python 3.12); relax the pins if they do not resolve on your platform.
+numpy==1.26.4
+scikit-learn==1.9.0
+pandas==3.0.3
+matplotlib==3.11.0
+jupyter==1.1.1

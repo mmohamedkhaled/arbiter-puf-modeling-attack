@@ -1,0 +1,56 @@
+# Project metadata, packaging, and tool configuration.
+# `pip install -e .` makes the `puf` package importable from any kernel/CWD,
+# which is what notebooks and the test harness rely on.
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arbiter-puf-ml-attack"
+version = "0.1.0"
+description = "Rigorous reproducibility study of the canonical LR-phi modeling attack on the Arbiter PUF and its lightweight obfuscations."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Mohamed Khaled" }]
+dependencies = [
+    "numpy>=1.26",
+    "scikit-learn>=1.4",
+    "pandas>=2.0",
+    "matplotlib>=3.7",
+]
+
+[tool.setuptools]
+packages = ["puf", "puf.models", "puf.attacks"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra -q"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+
+# ---- Static analysis & linting -------------------------------------------
+# `mypy --strict puf/` and `ruff check .` must both pass from a clean clone.
+
+[tool.mypy]
+strict = true
+ignore_missing_imports = true
+files = ["puf", "generate_data.py"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+# Notebooks are reproducibility documents (code + prose + committed outputs);
+# linting targets the importable Python package and scripts.
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Test modules use module-level imports and assertion idioms intentionally.
+"tests/*" = []

@@ -1,0 +1,44 @@
+cff-version: 1.2.0
+message: "If this code or its results are useful to you, please cite it as below."
+title: "Arbiter PUF: Modeling Attacks and Obfuscation Effectiveness"
+abstract: >-
+  A rigorous, reproducibility-focused study of the canonical logistic-regression
+  modeling attack on the Arbiter Physical Unclonable Function (PUF), and a
+  quantification of how four lightweight obfuscations (response noise, input and
+  output XOR-masking, and stage permutation) interact with it. The codebase is
+  fully tested and cross-validated against the pypuf reference simulator.
+authors:
+  - family-names: Khaled
+    given-names: Mohamed
+    # Add your ORCID here if you have one, e.g.:
+    # orcid: "https://orcid.org/0000-0002-XXXX-XXXX"
+keywords:
+  - physical unclonable function
+  - arbiter PUF
+  - modeling attack
+  - logistic regression
+  - hardware security
+  - reproducibility
+license: MIT
+type: software
+version: "0.1.0"
+date-released: "2026-06-22"
+preferred-citation:
+  type: article
+  title: "Modeling attacks on physical unclonable functions"
+  authors:
+    - family-names: "Rührmair"
+      given-names: "Ulrich"
+    - family-names: "Sehnke"
+      given-names: "Frank"
+    - family-names: "Sölter"
+      given-names: "Jan"
+    - family-names: "Dror"
+      given-names: "Gideon"
+    - family-names: "Devadas"
+      given-names: "Srinivas"
+    - family-names: "Schmidhuber"
+      given-names: "Jürgen"
+  year: 2010
+  notes: "Foundational modeling attack this project reproduces."
+  doi: "10.1145/1866307.1866335"
