@@ -1,10 +1,9 @@
-"""Arbiter PUF simulation and machine-learning modeling-attack toolkit.
+"""Arbiter PUF simulation and machine learning modeling attack.
 
-Top-level convenience re-exports so that ``from puf import ArbiterPUF`` keeps
-working. The canonical locations are:
+The two main names can be imported directly from ``puf``. They are defined in:
 
-- :class:`puf.models.arbiter.ArbiterPUF` -- the PUF model
-- :func:`puf.attacks.features.phi_transform` -- the public feature transform
+- :class:`puf.models.arbiter.ArbiterPUF`: the PUF model
+- :func:`puf.attacks.features.phi_transform`: the public feature transform
 """
 
 from puf.attacks.features import phi_transform

@@ -1,14 +1,45 @@
-"""Correctness of the ArbiterPUF model: delay == theta . phi, response == sign.
+"""Tests for the ArbiterPUF model.
 
-These tests check the linear additive-delay model against explicit, independent
-computations (brute-force dot products and sign rules). They do not rely on the
-``encode``/``phi_transform`` shortcut beyond verifying internal consistency.
+``test_delay_matches_simulated_race`` is the independent check: it simulates the race
+between the two signals and compares the result with the linear model. The other tests
+check that the parts of the class agree with each other.
 """
 
 import numpy as np
 
 from puf import ArbiterPUF
 from puf.attacks.features import phi_transform
+
+
+def test_delay_matches_simulated_race():
+    # Each stage has four delays: straight top, straight bottom, cross to top and
+    # cross to bottom. The simulation below does not use phi or theta.
+    n = 16
+    rng = np.random.default_rng(0)
+    delays = rng.normal(10.0, 1.0, size=(n, 4))
+    C = rng.integers(0, 2, size=(200, n), dtype=np.int8)
+
+    raced = np.empty(len(C))
+    for row, challenge in enumerate(C):
+        top = bottom = 0.0
+        for bit, (top_top, bottom_bottom, to_top, to_bottom) in zip(
+            challenge, delays, strict=True
+        ):
+            if bit == 0:
+                top, bottom = top + top_top, bottom + bottom_bottom
+            else:
+                top, bottom = bottom + to_top, top + to_bottom
+        raced[row] = top - bottom
+
+    # Formulas from the docstring of puf/models/arbiter.py.
+    a = delays[:, 0] - delays[:, 1]
+    b = delays[:, 2] - delays[:, 3]
+    puf = ArbiterPUF(n_stages=n, seed=0)
+    puf.theta = (a - b) / 2
+    puf.theta[1:] += (a[:-1] + b[:-1]) / 2
+    constant = (a[-1] + b[-1]) / 2  # ArbiterPUF leaves this term out
+
+    np.testing.assert_allclose(puf.delay(C) + constant, raced, rtol=0, atol=1e-9)
 
 
 def test_delay_equals_theta_dot_phi():

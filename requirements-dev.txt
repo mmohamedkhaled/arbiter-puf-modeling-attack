@@ -1,23 +1,16 @@
-# Runtime dependencies (mirrors requirements.txt) plus development/test-only deps.
-#
-# A clean `pip install -r requirements-dev.txt` must succeed on Python 3.12, so
-# pypuf is intentionally NOT listed here (see note below).
+# Everything in requirements.txt plus the tools for tests, linting and type checks.
 -r requirements.txt
 
 pytest==9.1.1
-nbmake==1.5.5
 ruff==0.15.18
 mypy==2.1.0
 
-# pypuf is used ONLY for the correctness-parity test (tests/test_pypuf_parity.py),
-# which is skipped automatically (pytest.importorskip) if pypuf is not importable.
+# pypuf is needed only by tests/test_pypuf_parity.py, which is skipped without it. It
+# cannot be listed here because it requires tensorflow~=2.4.0, which is not available
+# for Python 3.12. The parts used in the test do not need tensorflow, so install pypuf
+# without its dependencies:
 #
-# pypuf's declared dependency on `tensorflow~=2.4.0` is incompatible with Python
-# 3.12 and is only needed for pypuf's OWN MLP attacker, which we do not use. We
-# only use pypuf's LTFArray simulator as an independent ground truth, so install
-# it WITHOUT its dependencies:
+#     python -m pip install --no-deps pypuf==3.2.1
 #
-#     pip install --no-deps pypuf==3.2.1
-#
-# pypuf is GPL-3 licensed; keeping it as a test-only dependency (never imported at
-# runtime by the `puf` package) means this project's runtime stays MIT-licensed.
+# pypuf is licensed under GPL 3. It is used only in the tests and is not part of this
+# repository.

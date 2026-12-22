@@ -1,29 +1,40 @@
-"""Mathematical model of an N-stage Arbiter Physical Unclonable Function (PUF).
+"""Mathematical model of an Arbiter Physical Unclonable Function (PUF) with N stages.
 
-The Arbiter PUF routes a signal through two parallel delay paths of N stages.
-Each stage swaps or keeps the two paths depending on the challenge bit. The
-total delay difference between the top and bottom path is a *linear* additive
-function of per-stage delay parameters (manufacturing variation). An arbiter
-latches which path arrived first and outputs the response bit.
+A signal races through two parallel paths of N stages. In each stage the challenge
+bit decides whether the two paths go straight or cross. An arbiter at the end
+outputs one bit that says which path was faster.
 
-Linear additive-delay model
----------------------------
-Let ``theta_i`` be the (secret) delay difference introduced at stage ``i`` and
-``C = (c_0, ..., c_{N-1})`` be a binary challenge. Define the parity-like
-feature
+Linear delay model
+------------------
+For a binary challenge ``C = (c_0, ..., c_{N-1})`` define the feature
 
     phi_i(C) = prod_{j=i}^{N-1} (1 - 2 * c_j)         (suffix product)
 
-Then the total delay difference is the inner product
+This class computes the delay difference and the response as
 
     Delta(C) = sum_i theta_i * phi_i(C)
+    r(C)     = 1 if Delta(C) > 0 else 0
 
-and the response is ``r(C) = 1 if Delta(C) > 0 else 0``.
+where ``theta`` is the secret weight vector.
 
-Because ``Delta(C)`` is *linear* in the feature vector ``phi(C)`` (computed by
-:func:`puf.attacks.features.phi_transform`), a linear classifier that is handed
-``phi(C)`` can reproduce the PUF almost exactly given enough challenge-response
-pairs. This is the canonical modeling attack of Rührmair et al. (CCS 2010).
+How this relates to a real delay line
+-------------------------------------
+Let ``a_i`` and ``b_i`` be the delay differences (top minus bottom) that stage ``i``
+adds when its paths go straight and when they cross. Following the race stage by
+stage gives
+
+    theta_0  = (a_0 - b_0) / 2
+    theta_i  = (a_i - b_i) / 2 + (a_{i-1} + b_{i-1}) / 2       for i > 0
+    constant = (a_{N-1} + b_{N-1}) / 2
+
+So ``theta_i`` mixes two neighbouring stages, and the exact model also has a
+constant term. ``tests/test_model.py`` checks these formulas against a simulated
+race. As a simplification, this class leaves the constant term out and draws every
+``theta_i`` from the same standard normal distribution.
+
+``Delta(C)`` is linear in ``phi(C)``, so a linear classifier that is given
+``phi(C)`` can learn to predict the PUF from enough challenge response pairs. This
+is the idea behind the logistic regression attack of Rührmair et al. (CCS 2010).
 """
 
 import numpy as np
@@ -33,21 +44,20 @@ from puf.attacks.features import phi_transform
 
 
 class ArbiterPUF:
-    """Noiseless N-stage Arbiter PUF with additive linear delay.
+    """Noiseless Arbiter PUF with the linear delay model described above.
 
     Parameters
     ----------
     n_stages : int, default 64
-        Number of delay stages (and the length of each challenge).
+        Number of delay stages, which is also the length of each challenge.
     seed : int or None
-        Seed for the secret per-stage delay vector ``theta``. Fixed for
-        reproducibility; ``None`` draws a fresh instance.
+        Seed for the secret weight vector ``theta``. ``None`` draws a different PUF
+        each time.
 
     Notes
     -----
-    Structurally satisfies :class:`puf.base.PUF` (exposes ``n_stages`` and a
-    batched ``response``), so it can be passed anywhere a ``PUF`` is expected,
-    including as the ``inner`` of an obfuscation wrapper.
+    Matches the :class:`puf.base.PUF` interface, so it can be used anywhere a
+    ``PUF`` is expected, including as the ``inner`` PUF of a wrapper.
     """
 
     n_stages: int
@@ -57,22 +67,21 @@ class ArbiterPUF:
     def __init__(self, n_stages: int = 64, seed: int | None = None) -> None:
         self.n_stages = n_stages
         self.rng = np.random.default_rng(seed)
-        # Secret per-stage delay differences modelling manufacturing variation.
+        # Secret weights that stand for manufacturing variation.
         self.theta = self.rng.standard_normal(n_stages)
 
     def encode(self, challenges: NDArray[np.int8]) -> NDArray[np.int64]:
-        """Map challenges to the linear feature vector ``phi(C)``.
+        """Map challenges to the feature vector ``phi(C)`` with values in {-1, +1}.
 
-        Thin wrapper over :func:`puf.attacks.features.phi_transform` so that
-        model code and attack code share a single source of truth for the
-        transform. Returns ``phi_i(C) = prod_{j>=i} (1 - 2 c_j)`` in {-1, +1}.
+        Calls :func:`puf.attacks.features.phi_transform`, so the model and the
+        attack use the same definition of the transform.
         """
         return phi_transform(challenges)
 
     def delay(self, challenges: NDArray[np.int8]) -> NDArray[np.float64]:
-        """Total top-vs-bottom delay difference ``Delta(C) = theta . phi(C)``."""
+        """Delay difference ``Delta(C) = theta . phi(C)`` for a batch of challenges."""
         return self.encode(challenges) @ self.theta
 
     def response(self, challenges: NDArray[np.int8]) -> NDArray[np.int64]:
-        """Binary response ``1 if Delta(C) > 0 else 0`` (batched, noiseless)."""
+        """Noiseless response, ``1 if Delta(C) > 0 else 0``, for a batch."""
         return (self.delay(challenges) > 0).astype(np.int64)

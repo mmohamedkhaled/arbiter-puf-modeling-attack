@@ -1,9 +1,8 @@
-"""Tests for the obfuscation wrappers in :mod:`puf.models.obfuscated`.
+"""Tests for the wrappers in :mod:`puf.models.obfuscated`.
 
-The headline test is :func:`test_input_mask_is_absorbed_by_theta`: it proves
-algebraically AND behaviorally that XOR-masking the challenge provides no
-resistance to the canonical LR-``phi`` attack, because the mask collapses to a
-sign flip of ``theta``. The remaining tests pin down wrapper mechanics.
+The two input mask tests check that a masked PUF behaves like a plain PUF with some
+signs of ``theta`` flipped. The other tests check that each wrapper does what its
+docstring says. None of them measures attack accuracy.
 """
 
 import numpy as np
@@ -16,7 +15,7 @@ from puf.models import (
     PermutedStagePUF,
 )
 
-# --- Input XOR-mask: the central "no resistance" result ----------------------
+# --- Input XOR mask ----------------------------------------------------------
 
 def test_input_mask_phi_invariance_lemma():
     # (1 - 2 (c XOR m)) = (1 - 2 c)(1 - 2 m), so
@@ -28,16 +27,15 @@ def test_input_mask_phi_invariance_lemma():
 
     phi_C = phi_transform(C)
     phi_masked = phi_transform(np.bitwise_xor(C, m))
-    mask_signs = phi_transform(m.reshape(1, N))[0]  # suffix-product signs of the mask
+    mask_signs = phi_transform(m.reshape(1, N))[0]  # phi(m), the signs of the mask
 
     np.testing.assert_array_equal(phi_masked, phi_C * mask_signs)
     assert set(np.unique(mask_signs)).issubset({-1, 1})
 
 
 def test_input_mask_is_absorbed_by_theta():
-    # The masked PUF is behaviorally identical to a BARE PUF with
-    # theta' = theta (*) phi(m). Therefore an LR-phi attacker faces the exact
-    # same linear problem as on the unmasked PUF -- no added resistance.
+    # The masked PUF gives the same responses as a plain PUF with weights
+    # theta * phi(m), so the attacker faces the same kind of linear problem.
     N = 32
     inner = ArbiterPUF(n_stages=N, seed=0)
     theta = inner.theta.copy()
@@ -52,7 +50,7 @@ def test_input_mask_is_absorbed_by_theta():
     np.testing.assert_array_equal(masked.response(C), equivalent_bare.response(C))
 
 
-# --- Output XOR-mask: a trivial global label flip ----------------------------
+# --- Output XOR mask ---------------------------------------------------------
 
 def test_output_mask_flip_zero_is_identity():
     inner = ArbiterPUF(n_stages=16, seed=3)

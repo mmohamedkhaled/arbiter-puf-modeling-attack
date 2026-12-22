@@ -1,10 +1,8 @@
-"""Integration tests for the attack harness.
+"""Tests that run the full attack at a small scale.
 
-Kept fast (small CRP budgets and few seeds) so CI stays quick. The headline
-sanity check -- that LR on ``phi(C)`` beats LR on raw bits on a bare Arbiter PUF
--- is the core empirical claim of the project, validated here at small scale.
+They use small PUFs, few CRPs and few seeds to stay fast. They do not reproduce the
+numbers in the README. The study notebook does that.
 """
-
 
 from puf import ArbiterPUF
 from puf.attacks import lr_phi, lr_raw, run_attack
@@ -20,9 +18,7 @@ def test_run_attack_returns_mean_std_in_unit_interval():
 
 
 def test_lr_phi_beats_lr_raw_on_bare_arbiter():
-    # Defining result: phi features make the PUF linearly separable; raw bits do not.
-    # Margins are deliberately wide and seeds (5) enough that the assertion is
-    # robust rather than dependent on a lucky draw.
+    # The limits are wide so that the test does not depend on a lucky seed.
     def make_puf(seed):
         return ArbiterPUF(n_stages=32, seed=seed)
 

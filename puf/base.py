@@ -1,7 +1,7 @@
 """Shared structural types for the PUF package.
 
-Kept dependency-free (numpy + typing only) so both ``puf.models`` and
-``puf.attacks`` can import it without creating a runtime import cycle.
+Depends only on numpy and typing, so both ``puf.models`` and ``puf.attacks`` can
+import it without creating an import cycle.
 """
 
 from typing import Protocol
@@ -11,14 +11,17 @@ from numpy.typing import NDArray
 
 
 class PUF(Protocol):
-    """Structural interface satisfied by every attackable PUF in this package.
+    """Interface shared by every PUF in this package.
 
-    Any object exposing a stage count and a batched binary ``response`` method --
-    :class:`puf.models.arbiter.ArbiterPUF` and every obfuscation wrapper --
-    satisfies this protocol structurally; no explicit inheritance is required.
+    Any object with a stage count and a batched ``response`` method matches it
+    without inheriting from it. This covers :class:`puf.models.arbiter.ArbiterPUF`
+    and every wrapper in :mod:`puf.models.obfuscated`.
     """
 
-    n_stages: int
+    @property
+    def n_stages(self) -> int:
+        """Number of stages, which is also the challenge length."""
+        ...
 
     def response(self, challenges: NDArray[np.int8]) -> NDArray[np.int64]:
         """Return binary responses in {0, 1} for a batch of challenges."""
@@ -26,10 +29,10 @@ class PUF(Protocol):
 
 
 class Attacker(Protocol):
-    """Structural interface for a modeling attacker.
+    """Interface for a modeling attacker.
 
-    Any object with ``fit`` (consumes CRPs, returns self) and ``predict``
-    (returns predicted binary labels) satisfies this protocol -- notably
+    ``fit`` learns from challenges and responses and returns the attacker.
+    ``predict`` returns predicted binary responses. The implementation used here is
     :class:`puf.attacks.models.SklearnAttacker`.
     """
 

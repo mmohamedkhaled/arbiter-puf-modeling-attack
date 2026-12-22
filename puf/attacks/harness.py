@@ -1,15 +1,12 @@
-"""Experiment harness for the modeling-attack study.
+"""Runs an attack many times and reports the mean and standard deviation.
 
-The harness decouples *what* is attacked from *how* it is attacked:
+- ``make_puf(seed)`` builds a new PUF for each trial, so the spread of the results
+  covers different PUFs as well as different challenges.
+- ``attacker_factory()`` builds a new untrained attacker for each trial.
 
-- ``make_puf(seed)`` is a factory returning a fresh PUF instance for each trial,
-  so the reported statistics reflect variability across both PUF instances
-  (different secret ``theta``) and challenge samples. This is the statistically
-  sound design: each of the ``n_seeds`` trials is an independent draw.
-- ``attacker_factory()`` returns a fresh, untrained attacker per trial, so no
-  state leaks between runs.
-
-Results are reported as mean +/- std over the trials, never a single run.
+Trial ``i`` uses the same seeds for every PUF type and every attacker. Results for
+different PUF types are therefore paired: they share the same ``theta`` and the same
+challenges.
 """
 
 from collections.abc import Callable, Iterable
@@ -19,10 +16,11 @@ from sklearn.metrics import accuracy_score
 
 from puf.base import PUF, Attacker
 
-# Offset between a trial's PUF-construction seed and its data-sampling seed.
-# This decorrelates the two RNG streams so that varying the trial seed changes
-# BOTH the PUF instance (secret theta) AND the challenge sample, without the two
-# streams ever colliding for small seeds.
+# Trial ``seed`` builds the PUF with ``seed`` and draws the challenges with
+# ``DATA_RNG_OFFSET * seed + 7``, so the two seeds differ within every trial.
+# Trial 0 draws its challenges with seed 7, which is also the PUF seed of trial 7.
+# These are two different trials, and the seeds are kept so that the saved results
+# stay reproducible.
 DATA_RNG_OFFSET = 10_000
 
 
@@ -57,7 +55,7 @@ def run_attack(
     n_test: int = 2000,
     base_seed: int = 0,
 ) -> tuple[float, float]:
-    """Run an attacker against a PUF family over ``n_seeds`` independent trials.
+    """Run an attacker against a PUF type over ``n_seeds`` trials.
 
     Parameters
     ----------
@@ -66,18 +64,19 @@ def run_attack(
     attacker_factory : callable() -> attacker
         Factory returning a fresh, untrained attacker for each trial.
     n_crps : int
-        Number of challenge-response pairs given to the attacker for training.
+        Number of challenge response pairs (CRPs) used for training.
     n_seeds : int, default 30
-        Number of independent trials (mean/std are computed over these).
+        Number of trials.
     n_test : int, default 2000
-        Number of held-out CRPs used to measure test accuracy per trial.
+        Number of separate CRPs used to measure accuracy in each trial.
     base_seed : int, default 0
         First trial seed; trial ``i`` uses seed ``base_seed + i``.
 
     Returns
     -------
     (mean, std) : tuple of floats
-        Mean and standard deviation of test accuracy across trials.
+        Mean and standard deviation of test accuracy across trials. The standard
+        deviation divides by ``n_seeds`` (numpy default), not by ``n_seeds - 1``.
     """
     accs = [
         _single_run(make_puf, attacker_factory, n_crps, n_test, base_seed + i)
@@ -94,7 +93,7 @@ def learning_curve(
     n_test: int = 2000,
     base_seed: int = 0,
 ) -> dict[int, tuple[float, float]]:
-    """Sweep the CRP budget and return ``{n_crps: (mean, std)}`` per point."""
+    """Run the attack for each training size and return ``{n_crps: (mean, std)}``."""
     return {
         int(n): run_attack(
             make_puf,

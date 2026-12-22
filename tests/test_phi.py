@@ -1,8 +1,7 @@
-"""Correctness of the public feature transform ``phi(C)``.
+"""Tests for the public feature transform ``phi(C)``.
 
-Validates :func:`puf.attacks.features.phi_transform` against a brute-force
-suffix product and against its defining algebraic properties. These tests pin
-down the indexing and sign convention independently of any external tool.
+``phi_transform`` is compared with a direct calculation in plain Python loops and with
+the properties that follow from its definition.
 """
 
 import numpy as np
@@ -11,7 +10,7 @@ from puf.attacks.features import phi_transform
 
 
 def brute_force_phi(C):
-    """Reference suffix product via explicit Python loops over (row, i, j)."""
+    """Suffix product calculated with plain Python loops."""
     C = np.asarray(C)
     m, N = C.shape
     phi = np.empty((m, N), dtype=float)

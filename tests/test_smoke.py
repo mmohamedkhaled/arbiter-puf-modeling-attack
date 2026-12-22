@@ -1,8 +1,6 @@
-"""Smoke tests: verify the test harness imports and runs the PUF model.
+"""Smoke tests: the package can be imported and its basic interface works.
 
-These are intentionally minimal — they confirm the package is importable and the
-basic API behaves. Rigorous correctness checks (phi-transform algebra, pypuf
-parity) live in their own test modules added in later milestones.
+The correctness checks are in the other test files.
 """
 
 import numpy as np

@@ -1,16 +1,14 @@
-"""Attacker models for the modeling attack.
+"""Attackers used in the study.
 
-Each attacker exposes a uniform ``fit(C, y)`` / ``predict(C) -> labels``
-interface where ``C`` is the raw ``{0,1}`` challenge matrix. An attacker decides
-internally whether to feed the raw bits or the public ``phi(C)`` feature
-transform to its underlying estimator.
+Both attackers have the same interface, ``fit(C, y)`` and ``predict(C)``, where ``C``
+is the raw ``{0, 1}`` challenge matrix. Each one decides whether to use the raw bits
+or the public ``phi(C)`` transform.
 
-The canonical attack of Ruehrmair et al. (CCS 2010) is :func:`lr_phi`: logistic
-regression on ``phi(C)`` with labels in ``{0,1}`` and negligible regularization.
-This is exactly logistic regression on the linear feature space in which the
-Arbiter PUF's delay is linear, so it coincides with the Ruehrmair formulation.
-:func:`lr_raw` is the naive baseline (ignores the structure). :func:`mlp_phi` is
-a flexible baseline that shares the informative feature space.
+- :func:`lr_phi` is logistic regression on ``phi(C)``, the attack idea of Rührmair et
+  al. (CCS 2010). It uses the L-BFGS solver of scikit-learn with almost no
+  regularization (``C=1e6``). It does not try to copy their training setup.
+- :func:`lr_raw` is the same classifier on the raw bits. It is a baseline that ignores
+  the structure of the PUF.
 """
 
 from typing import Any, cast
@@ -18,24 +16,23 @@ from typing import Any, cast
 import numpy as np
 from numpy.typing import NDArray
 from sklearn.linear_model import LogisticRegression
-from sklearn.neural_network import MLPClassifier
 
 from puf.attacks.features import phi_transform
 
 
 class SklearnAttacker:
-    """Adapter giving a sklearn classifier the raw-challenge attack interface.
+    """Gives a scikit-learn classifier the attacker interface.
 
     Parameters
     ----------
-    estimator : sklearn-compatible classifier
-        Any object implementing ``fit`` / ``predict``, typed as :data:`typing.Any`
-        because sklearn classifiers are duck-typed rather than sharing a usable ABC.
+    estimator : scikit-learn classifier
+        Any object with ``fit`` and ``predict``. Typed as :data:`typing.Any` because
+        scikit-learn does not ship type information.
     use_phi : bool
         If True, apply :func:`phi_transform` to the challenges before fitting
         and predicting; if False, use the raw challenge bits.
     name : str
-        Human-readable label used in result tables and plots.
+        Label for the attacker.
     """
 
     name: str
@@ -57,17 +54,16 @@ class SklearnAttacker:
         return self
 
     def predict(self, challenges: NDArray[np.int8]) -> NDArray[np.int64]:
-        # ``estimator`` is duck-typed (Any), so ``predict`` is untyped at the
-        # boundary; the cast documents the contract we rely on.
+        # The cast is for mypy only, because ``estimator`` is typed as Any.
         predicted = self.estimator.predict(self._features(challenges))
         return cast("NDArray[np.int64]", predicted)
 
 
-# Factories return FRESH attackers so each experimental trial gets a clean model.
+# These functions return a new attacker each time, so trials never share a model.
 
 
 def lr_raw() -> SklearnAttacker:
-    """Logistic regression on the RAW challenge bits (naive baseline)."""
+    """Logistic regression on the raw challenge bits (baseline)."""
     return SklearnAttacker(
         LogisticRegression(C=1e6, max_iter=5000, solver="lbfgs"),
         use_phi=False,
@@ -76,24 +72,9 @@ def lr_raw() -> SklearnAttacker:
 
 
 def lr_phi() -> SklearnAttacker:
-    """Logistic regression on phi(C) -- the canonical Ruehrmair LR attack."""
+    """Logistic regression on ``phi(C)`` (the attack studied here)."""
     return SklearnAttacker(
         LogisticRegression(C=1e6, max_iter=5000, solver="lbfgs"),
         use_phi=True,
         name="LR (phi)",
-    )
-
-
-def mlp_phi(
-    hidden_layer_sizes: tuple[int, ...] = (100,), max_iter: int = 2000
-) -> SklearnAttacker:
-    """MLP on phi(C) -- a flexible baseline in the informative feature space."""
-    return SklearnAttacker(
-        MLPClassifier(
-            hidden_layer_sizes=hidden_layer_sizes,
-            max_iter=max_iter,
-            random_state=0,
-        ),
-        use_phi=True,
-        name="MLP (phi)",
     )

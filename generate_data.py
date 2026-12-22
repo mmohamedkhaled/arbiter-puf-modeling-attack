@@ -1,8 +1,8 @@
-"""Generate a dataset of Challenge-Response Pairs (CRPs) for the Arbiter PUF.
+"""Generate the dataset of challenge response pairs (CRPs) used by attack.ipynb.
 
-Builds a single fixed PUF instance (secret delay vector theta) and feeds it
-10,000 random binary challenges, recording each response. The result is written
-to data/crps.csv with columns c1..c64, response.
+Builds one fixed simulated Arbiter PUF, gives it 10,000 random binary challenges and
+records each response. The result is written to data/crps.csv with the columns
+c1..c64 and response.
 """
 
 import csv
@@ -30,7 +30,12 @@ def generate_crps(
     n_stages: int = N_STAGES,
     seed: int = SEED,
 ) -> tuple[NDArray[np.int8], NDArray[np.int64]]:
-    """Return (challenges, responses) for a freshly built PUF."""
+    """Return (challenges, responses) for a newly built PUF.
+
+    The PUF weights and the challenges are both drawn with ``seed``, so they come
+    from the same random stream. This is kept because separate seeds would change
+    the committed dataset.
+    """
     puf = build_puf(n_stages=n_stages, seed=seed)
     rng = np.random.default_rng(seed)
     challenges = rng.integers(0, 2, size=(n_crps, n_stages), dtype=np.int8)
