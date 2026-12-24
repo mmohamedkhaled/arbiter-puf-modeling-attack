@@ -1,13 +1,19 @@
 # Arbiter PUF: Modeling Attack and Simple Obfuscations
 
-A simulation study of how well logistic regression learns to predict a 64 stage Arbiter
-PUF, and whether three simple obfuscations or 5% response noise change that.
+A simulation study of how well logistic regression, a known attack, learns to predict a
+64 stage Arbiter PUF, and whether three simple obfuscations or 5% response noise change
+that.
+
+**Main result:** after training on 4000 challenge response pairs (CRPs), the attack
+predicts 99.3% of new responses of the plain PUF, averaged over 30 simulated PUFs. XOR
+masks on the input or output do not help. A secret permutation of the challenge bits
+stops only this attacker, which assumes the standard bit order.
 
 [![CI](https://github.com/mmohamedkhaled/arbiter-puf-modeling-attack/actions/workflows/ci.yml/badge.svg)](https://github.com/mmohamedkhaled/arbiter-puf-modeling-attack/actions/workflows/ci.yml)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Status:** individual project, version 0.1.0. The experiments described here are
+**Status:** individual project, version 0.2.0. The experiments described here are
 complete. All results come from software simulation. No FPGA or chip was measured.
 
 ## Problem
@@ -29,7 +35,8 @@ the PUF.
   challenges.
 - **Attacker does not know:** the PUF weights, the XOR masks, the permutation, or that a
   permutation is used.
-- **Success measure:** the share of correct predictions on 2000 new challenges.
+- **Success measure:** the share of correct predictions on 2000 new challenges (10,000
+  in the comparison with the original paper).
 - **Out of scope:** side channels, chosen challenges, repeated measurements of the same
   challenge, attacks that try to recover the permutation, and stronger designs such as
   XOR, Feed Forward and Interpose PUFs.
@@ -99,13 +106,36 @@ almost overlap. Source: [learning_curve.csv](experiments/results/learning_curve.
 The shorter [attack.ipynb](attack.ipynb) shows the attack on one PUF with 8000 training
 CRPs. It reaches 0.9945 with `φ(C)` and 0.5065 with raw bits.
 
+### Comparison with the original paper
+
+Rührmair et al. (CCS 2010) report how many CRPs their logistic regression needed to
+reach three target accuracies on a simulated 64 stage Arbiter PUF. This project trains
+on the same numbers of CRPs. Its values are the mean ± standard deviation over 30 trials.
+
+| Training CRPs | Paper | This project   |
+| ------------: | :---: | :------------: |
+|           640 | 0.95  | 0.956 ± 0.006  |
+|          2555 | 0.99  | 0.988 ± 0.002  |
+|         18050 | 0.999 | 0.998 ± 0.0004 |
+
+Sources: Table 1 of the [paper](https://mediatum.ub.tum.de/doc/1287479/document.pdf), and
+[paper_comparison.csv](experiments/results/paper_comparison.csv), produced by
+[paper_comparison.py](experiments/paper_comparison.py).
+
+The results are close but not identical, and the setup differs. The paper trained with
+RProp, while this project uses the L-BFGS solver from scikit-learn. The paper averaged
+over 5 training sets, and its PUF model has a constant term that this project leaves
+out. Both used 10,000 test CRPs. The comparison is a check of this implementation, not a
+new result. It does not show which difference causes the small gaps.
+
 ## Repository structure
 
 ```
 puf/models/        arbiter.py (the PUF), obfuscated.py (masks, permutation, noise)
 puf/attacks/       features.py (φ), models.py (the attackers), harness.py (repeated trials)
 puf/base.py        shared interfaces
-experiments/       obfuscation.ipynb (the study) and results/ (tables and figures)
+experiments/       obfuscation.ipynb (the study), paper_comparison.py (comparison with the
+                   original paper) and results/ (tables and figures)
 attack.ipynb       short demo on one PUF
 generate_data.py   creates data/crps.csv for the demo
 tests/             unit tests
@@ -135,15 +165,22 @@ Install the package and its pinned dependencies:
 python -m pip install -r requirements-dev.txt -e .
 ```
 
-Reproduce the results table, the learning curve and both figures:
+Reproduce the main results table, the learning curve and both figures:
 
 ```bash
 python -m jupyter nbconvert --to notebook --execute --inplace experiments/obfuscation.ipynb
 ```
 
+Reproduce the comparison with the original paper:
+
+```bash
+python experiments/paper_comparison.py
+```
+
 In my tests, installation took about two minutes. The study took about 20 to 30 seconds
-on Windows and a little over two minutes on Linux under WSL. The command overwrites the
-notebook and the files in `experiments/results/`.
+on Windows and a little over two minutes on Linux under WSL. The comparison took about 5
+seconds on Windows. Both commands overwrite their files in `experiments/results/`, and
+the first one also overwrites the notebook.
 
 Recreate the demo dataset and run the demo:
 
@@ -166,9 +203,10 @@ Expect 30 passing tests, or 28 passed and 1 skipped without pypuf. The tests com
 and compare the delay model with a simulated race between two signals. They do not check
 the accuracy numbers above.
 
-All seeds are fixed. A full rerun in December 2026 gave exactly the same CSV files on
-Windows 11 (Python 3.12.10) and on Ubuntu 26.04 under WSL (Python 3.12.16), on the same
-PC. Other package versions or processors may change the last digits.
+All seeds are fixed. A full rerun of the study in December 2026 gave exactly the same CSV
+files on Windows 11 (Python 3.12.10) and on Ubuntu 26.04 under WSL (Python 3.12.16), on
+the same PC. The comparison with the paper was run on Windows only. Other package
+versions or processors may change the last digits.
 
 ## Limitations and next steps
 
@@ -187,9 +225,10 @@ PC. Other package versions or processors may change the last digits.
 
 ## Contribution and AI use
 
-I did this project alone. I used Claude, an AI assistant from Anthropic, while working
-on it. In December 2026 it audited the repository, corrected claims in the
-documentation, rewrote the README and code comments, and added two tests.
+I did this project without other people. I used Claude, an AI assistant from Anthropic,
+from the start. It helped write the code, tests, notebooks and documentation. In December
+2026 it also audited the repository, corrected claims, rewrote the README and added the
+comparison with the original paper. I am responsible for the content and the results.
 
 ## Related work
 

@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arbiter-puf-modeling-attack"
-version = "0.1.0"
+version = "0.2.0"
 description = "Simulation study of the logistic regression attack on an Arbiter PUF with simple obfuscations and response noise."
 readme = "README.md"
 requires-python = ">=3.12"

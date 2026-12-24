@@ -18,8 +18,8 @@ keywords:
 license: MIT
 repository-code: "https://github.com/mmohamedkhaled/arbiter-puf-modeling-attack"
 type: software
-version: "0.1.0"
-date-released: "2026-06-22"
+version: "0.2.0"
+date-released: "2026-12-25"
 references:
   - type: conference-paper
     title: "Modeling attacks on physical unclonable functions"
